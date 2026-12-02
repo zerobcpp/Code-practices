@@ -1,94 +1,158 @@
+def convert_list(arr, toInt = False):
+    N = len(arr)
+    for i in range(N):
+        if toInt:
+            arr[i] = [int(j) for j in inputs[i]]
+        else:
+            arr[i] = list(arr[i])
+    return arr
+
+def d8(x, y):
+    cords = []
+    for i in range(-1, 2):
+        for j in range(-1, 2):
+            if i or j:
+                cords.append((x+i, y+j))
+    return cords
+
+d4 = [0, -1, 0, 1, 0]
+dr = {
+    0: [0, -1], #<
+    1: [-1, 0], #^
+    2: [0, 1],  #>
+    3: [1, 0],  #v
+}
+
+from collections import defaultdict, deque
+import numpy as np
+import pulp
+
+
 with open('d10.txt', 'r+') as f:
     inputs = f.read()
-dist4 = [0, -1, 0, 1, 0]
+
 
 inputs = inputs.split('\n')
-N = len(inputs)
+#print(inputs)
 
-for i in range(N):
-    inputs[i] = [int(i) for i in inputs[i]]
-M = len(inputs[0])
-#print(inputs, N, M)
-
-start = []
-end = set()
-for i in range(N):
-    for j in range(M):
-        if inputs[i][j] == 0:
-            start.append([i, j, 0])
-        elif inputs[i][j] == 9:
-            end.add((i, j))
-
-res = 0
-
-def p1():
-    def helper(i, j, cnt):
-        st = [(i, j , cnt)]
-        seen = set()
-        seen.add((i, j))
-        p1 = 0
-        while st:
-            x, y, step = st.pop()
+def extract(s):
+    m = 0
+    s = s[1:-1]
+    N = len(s)
+    for i in range(N):
+        if s[i] == '#':
             
-            if step == 9:
-                p1 += 1
-                continue
-
-            for i in range(4):
-                dx, dy = x + dist4[i], y + dist4[i+1]
-                if 0 <= dx < N and 0 <= dy < M:
-                    if (dx, dy) not in seen and inputs[dx][dy] == step + 1:
-                        seen.add((dx, dy))
-                        st.append((dx, dy, step + 1))
-        
-        return p1
-        
-    p1 = 0
-    for i, j, step in start:
-        p1 += helper(i, j, 0)
-
-    #print(p1)
-
-
+            m |= (1 << i)
             
-
-def p2():
-    from collections import defaultdict
-    from collections import deque
+            
+    #$print(N, s, m)
+    return m
     
-    c = defaultdict(int)
-    def helper(i, j, cnt):
+def getMin(target, data):
+    N = len(target)
+    need = extract(target)
+    #print(need)
+    c = set()
+    c.add(0)
+    st = deque([0])
+    step = 0
+    
+    while st:
+        for _ in range(len(st)):
+            cur = st.popleft()
+            if cur == need:
+                return step
+            
+            for i in data:
+                nm = cur
+                for j in i:
+                    nm ^= (1 << j)
+                
+                #print(nm, i)
+                if nm not in c:
+                    c.add(nm)
+                    st.append(nm)
+        step += 1
+    return -1
         
-        st = deque([(i, j , cnt)])
-        path = set()
+REQ = []
+PRESSES = []
+# process every data for runtime
+for i in inputs:
+    i = i.split()
+    goal = i[0]
+    data = i[1:]
+    
+    buttons = []
+    for i in data:
+        button = [int(j) for j in i[1:-1].split(',')]
+        buttons.append(button)
         
-        while st:
-            x, y, step = st.popleft()
-            #print(x, y, end = '\t')
-            if step == 9:
-                c[(x, y)] += 1
-                continue
+    REQ.append((goal, buttons[:-1]))
+    PRESSES.append(buttons[-1])
+    
+    
 
-            for i in range(4):
-                dx, dy = x + dist4[i], y + dist4[i+1]
-                if 0 <= dx < N and 0 <= dy < M:
-                    if inputs[dx][dy] == step + 1:
-                        st.append((dx, dy, step + 1))
-            #print(st)
+
+def part1():
+    p1 = 0
+    for target, conf in REQ:
         
-        return c
+        step = getMin(target, conf)
+        print(target, conf, step)
+        p1 += step
+
+    print(p1)
+    return p1
+
+#$print(REQ)
+print(PRESSES)
+
+'''
+can you apply the same technique to the same problem?
+Increasing a counter for 400 seems to be too slow and the defining state would be too complicated and how do you define such state? 
+2 ^ i + 4 ^ i ???.. too much
+
+'''
+def part2():
+    
+    def getMin(goal, conf):
+        N = len(goal)
+        V = len(conf)
+        
+        cur = pulp.LpProblem()
+        A = [pulp.LpVariable(str(i), lowBound=0, cat="Integer") for i in range(V)]
+        #rint(goal, conf)
+        cur += pulp.lpSum(A)
+        c = defaultdict(set)
+        
+        for i in range(len(conf)):    
+            for j in conf[i]: 
+                c[j].add(i)
+        
+        #print(c, A)
+        for i, v in c.items():
+            cur += pulp.lpSum([A[j] for j in v]) == goal[i]
+        cur.solve()
+        #print(cur)
+        cnt = 0
+        for i in A:
+            cnt += i.value()
+        return cnt
+        
+            
+            
+        
         
     p2 = 0
-    for i, j, step in start:
-        helper(i, j, 0)
+    for i in range(len(REQ)):
+        goal = PRESSES[i]
+        buttons = REQ[i][1]
+        cnt = getMin(goal, buttons)
+        p2 += cnt
     
-    for i, v in c.items():
-        p2 += v
-    print(c)
-    print(p2)
+    #print(p2)
+    return p2
+        
 
-p2()
-
-
-            
-
+part2()

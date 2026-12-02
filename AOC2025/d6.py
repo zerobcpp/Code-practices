@@ -1,103 +1,93 @@
-def convert_list(arr, toInt = False):
-    N = len(arr)
-    for i in range(N):
-        if toInt:
-            arr[i] = [int(j) for j in inputs[i]]
-        else:
-            arr[i] = list(arr[i])
-    return arr
-
-def d8(x, y):
-    cords = []
-    for i in range(-1, 2):
-        for j in range(-1, 2):
-            if i or j:
-                cords.append((x+i, y+j))
-    return cords
-
-d4 = [0, -1, 0, 1, 0]
-dr = {
-    0: [0, -1], #<
-    1: [-1, 0], #^
-    2: [0, 1],  #>
-    3: [1, 0],  #v
-}
-
-from collections import defaultdict
-from functools import reduce
-c = defaultdict(list)
-
 with open('d6.txt', 'r+') as f:
     inputs = f.read()
 
-
 inputs = inputs.split('\n')
+for i in range(len(inputs)):
+    inputs[i] = list(inputs[i])
+#print(inputs)
+dirs = {
+    0: [-1, 0], #^
+    1: [0, 1],  #>
+    2: [1, 0],  #v
+    3: [0, -1], #<
+}
 N = len(inputs)
-M = len(inputs[0].split())
+M = len(inputs[0])
+start = []
+for i in range(N):
+    found = False
+    for j in range(M):
+        if inputs[i][j] not in '.#':
+            start.append((i, j, 0))
+            found = True
+            break
+    if found:
+        break
 
-def part1():
-    for i in range(N-1):
-        row = inputs[i].split()
-        for j in range(len(row)):
-            c[j].append(int(row[j]))
-
-    print(c)
-    p1 = 0
-    x = 0
-    cmd = inputs[-1].split()
-
-    for i in range(M):
-        ops = cmd[i]
-        if ops == '+':
-            x = sum(c[i])
-        elif ops == '*':
-            x = reduce(lambda a, b: a*b , c[i], 1)
-        
-        #print(x, c[i], i, ops)
-        p1 += x
-    return p1
-
-def part2():
-    p2 = 0
-    data = inputs
-    #print(*data, sep ='\n')
+seen = set()
+seen.add((i, j))
+X, Y = (i, j)
+while start:
+    x, y, d = start.pop()
+    mode = dirs[d]
+    dx, dy = x + mode[0], y + mode[1]
+    if dx < 0 or dx >= N or dy < 0 or dy >= M:
+        break
+    if inputs[dx][dy] == '#':
+        d = (d + 1) % 4
+        mode = dirs[d]
+        dx, dy = x + mode[0], y + mode[1]
+        start.append((dx, dy, d))
+    else:
+        start.append((dx, dy, d))
     
-    M = len(max(data, key=len))
-    c = [0] * M
-    #print(M)
-    res = []
-    temp = [] 
-    for j in range(M-1, -1, -1):
-        s = 0
-        for i in range(N-1):
-            if data[i][j] != ' ':
-                s *= 10
-                s += int(data[i][j]) if data[i][j] != ' ' else 0
+    
+    seen.add((dx, dy))
+
+print(len(seen)) #p1
+
+p2 = 0
+for i in range(N):
+    for j in range(M):
+        if inputs[i][j] == '.':
+            inputs[i][j] = '#'
+            start = [(X, Y, 0)]
+            seen = set()
+            seen.add((X, Y))
             
-        if s != 0:
-            temp.append(s)
-        else:
-            res.append(temp[:])
-            temp = []
-    
-    res.append(temp[:])
-    res = res[::-1]
-    cmd = inputs[-1].split()
-    
-    print(res, cmd)
-    for i in range(len(cmd)):
-        ops = cmd[i]
-        x = 0
-        if ops == '+':
-            x = sum(res[i])
-        elif ops == '*':
-            x = reduce(lambda a, b: a*b , res[i], 1)
-        
-        print(x, res[i], i, ops)
-        p2 += x
-    
-    return p2
-    
-        
-#part1()
-print(part2())
+            while start:
+                x, y, d = start.pop()
+
+                
+                mode = dirs[d]
+                dx, dy = x + mode[0], y + mode[1]
+                if dx < 0 or dx >= N or dy < 0 or dy >= M:
+                    break
+                while inputs[dx][dy] == '#':
+                    d = (d + 1) % 4
+                    mode = dirs[d]
+                    dx, dy = x + mode[0], y + mode[1]
+                    start.append((dx, dy, d))
+                else:
+                    start.append((dx, dy, d))
+                
+                if (dx, dy, d) in seen:
+                    p2 += 1
+                    print(i, j, d)
+                    break
+                #print(dx, dy, d)
+                seen.add((dx, dy, d))
+                
+            
+            inputs[i][j] = '.'
+
+print(p2)
+
+
+#1893 too low
+#1995 right - change to (while)
+
+
+
+
+

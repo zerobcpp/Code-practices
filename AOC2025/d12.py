@@ -1,8 +1,5 @@
-from collections import defaultdict
-import pulp
 def convert_list(arr, toInt = False):
     N = len(arr)
-    print(arr, N)
     for i in range(N):
         if toInt:
             arr[i] = [int(j) for j in inputs[i]]
@@ -10,87 +7,110 @@ def convert_list(arr, toInt = False):
             arr[i] = list(arr[i])
     return arr
 
-def d8(x, y):
-    cords = []
-    for i in range(-1, 2):
-        for j in range(-1, 2):
-            if i or j:
-                cords.append((x+i, y+j))
-    return cords
+dist4 = [0, -1, 0, 1, 0]
 
-d4 = [0, -1, 0, 1, 0]
-dr = {
-    0: [0, -1], #<
-    1: [-1, 0], #^
-    2: [0, 1],  #>
-    3: [1, 0],  #v
-}
-# Linear algebra solver greed the minimal
-def LpgetMin(goal, conf):
-    N = len(goal)
-    V = len(conf)
-    
-    cur = pulp.LpProblem()
-    A = [pulp.LpVariable(str(i), lowBound=0, cat="Integer") for i in range(V)]
-    #rint(goal, conf)
-    cur += pulp.lpSum(A)
-    c = defaultdict(set)
-    
-    for i in range(len(conf)):    
-        for j in conf[i]: 
-            c[j].add(i)
-    
-    #print(c, A)
-    for i, v in c.items():
-        cur += pulp.lpSum([A[j] for j in v]) == goal[i]
-    cur.solve()
-    #print(cur)
-    cnt = 0
-    for i in A:
-        cnt += i.value()
-    return cnt
-    
-            
+
 
 with open('d12.txt', 'r+') as f:
     inputs = f.read()
 
 
-inputs = inputs.split('\n\n')
-#print(len(inputs))
+inputs = inputs.split('\n')
+convert_list(inputs)
+
+N = len(inputs)
+M = len(inputs[0])
+
+c = {}
+seen = set()
+def p1():
+    for i in range(N):
+        for j in range(M):
+            if (i, j) not in seen:
+                start = [(i, j)]
+                seen.add((i, j))
+                same = inputs[i][j]
+                sides =  0
+                tot = 0
+                while start:
+                    x, y = start.pop()
+                    tot += 1
+                    side = 4
+                    for k in range(4):
+                        dx, dy = x + dist4[k], y + dist4[k+1]
+                        if 0 <= dx < N and 0 <= dy < M:
+                            if inputs[dx][dy] == same:
+                                side -= 1   
+                            if (dx, dy) not in seen and inputs[dx][dy] == same:
+                                start.append((dx, dy))
+                                seen.add((dx, dy))
+                                
+                                
+                    sides += side
 
 
-grid = []
-p1 = 0
-import re
-for i in inputs[:-1]:
-    i = i.split(':')
-    cnt = i[1].count('#')
-    grid.append(int(cnt))
+                c[same] = c.get(same, [])
+                c[same].append([tot, sides])
+
+                
+    print(c)
+    p1 = 0
+    for i, v in c.items():
+        for a, p in v:
+            p1 += a * p
+
+    print(p1)
 
 
-for i in inputs[-1].split('\n'):
-    i = i.split(':')
-    size = i[0].split('x')
-    
-    
-    #print(arr)
-    n, m = int(size[0]), int(size[1])
-    area = n * m
-    conf = [int(i) for i in i[1].split()]
-    
-    total = 0
-    for j in range(len(conf)):
-        total = conf[j] * grid[j]
-        area -= total
-        if area < 0:
-            break
-    
-    if area >= 0:
-        p1 += 1
-    
-    
-#??? this was questioanble
-print(p1)
 
+def p2():
+    for i in range(N):
+        for j in range(M):
+            if (i, j) not in seen:
+                start = [(i, j)]
+                seen.add((i, j))
+                same = inputs[i][j]
+                sides = set()
+                sides.add((i, j))
+                tot = 0
+                while start:
+                    x, y = start.pop()
+                    tot += 1
+                    
+                    for k in range(4):
+                        dx, dy = x + dist4[k], y + dist4[k+1]
+                        if 0 <= dx < N and 0 <= dy < M:
+                            if (dx, dy) not in seen and inputs[dx][dy] == same:
+                                start.append((dx, dy))
+                                seen.add((dx, dy))
+                                sides.add((dx, dy))
+                
+                #print(same, sides)
+                side = 0            
+                
+                for x, y in sorted(sides):
+                    for nx,ny,x1,y1,x2,y2 in [(x-1,y, x,y-1,x-1,y-1),
+                                              (x,y-1, x-1,y,x-1,y-1),
+                                              
+                                              (x,y+1, x-1,y,x-1,y+1),
+                                              (x+1,y, x,y-1,x+1,y-1),
+                                              ]:
+                        if (nx, ny) not in sides and ((x1, y1) not in sides or (x2, y2) in sides):
+                            side += 1
+                    
+                    print(f'{x=}, {y=}, {side=}')
+                    
+                c[same] = c.get(same, [])
+                c[same].append([tot, side])
+            
 
+                
+    
+    p2 = 0
+    for i, v in c.items():
+        for j in v:
+            p2 += j[0] * j[1]
+
+    print(p2)
+p2()
+                    

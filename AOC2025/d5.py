@@ -1,83 +1,100 @@
-def convert_list(arr, toInt = False):
-    N = len(arr)
-    for i in range(N):
-        if toInt:
-            arr[i] = [int(j) for j in inputs[i]]
-        else:
-            arr[i] = list(arr[i])
-    return arr
-
-def d8(x, y):
-    cords = []
-    for i in range(-1, 2):
-        for j in range(-1, 2):
-            if i or j:
-                cords.append((x+i, y+j))
-    return cords
-
-d4 = [0, -1, 0, 1, 0]
-dr = {
-    0: [0, -1], #<
-    1: [-1, 0], #^
-    2: [0, 1],  #>
-    3: [1, 0],  #v
-}
-
-from collections import defaultdict
-from sortedcontainers import SortedList
-
-c = SortedList()
-
-
 with open('d5.txt', 'r+') as f:
     inputs = f.read()
 
-
 inputs = inputs.split('\n')
-M = inputs.index('')
-N = len(inputs)
-for i in range(M):
-    left, right = inputs[i].split('-')
-    left = int(left)
-    right = int(right)
-    idx = c.bisect_left((left, right))
-    #print(c, idx, left, right)
-    while idx < len(c) and right >= c[idx][0]:
-        right = max(right, c[idx][1])
-        c.pop(idx)
+
+#print(inputs)
+
+from collections import defaultdict
+graph = defaultdict(set)
+data = []
+incorrect = []
+#adj = defaultdict(int)
+
+
+for i in inputs:
+    if '|' in i:
+        u, v = i.split('|')
+        graph[u].add(v)
+        graph['-1'].add(u)
+        #adj[u] += 1
+    elif i == '':
+        continue
+    else:
+        data.append(i)
     
+#print(graph)
+
+def helper(data):
+    page = 0
+    idx = 0
+    cur = -1
+    take = True
+    data = data.split(',')
+    mid = len(data) // 2
+    cur = '-1'
     
-    if idx > 0 and c[idx-1][1] >= left:
-        left = min(left, c[idx-1][0])
-        right = max(right, c[idx-1][1])
-        c.pop(idx-1)
-        
-        
-        
+    for d in data:
+        if d not in graph[cur]:
+            
+            take = False
+            break
+        if idx == mid:
+            page = int(d)
+        cur = d
+        idx += 1
     
-    c.add((left, right))
-    #print(c, 'after')
+    #print(take, page)
+    if not take:
+        incorrect.append(data)
+    return page if take else 0
+    
+
+
+
 p1 = 0
-print(c)
-for i in range(M+1, N):
-    cur = int(inputs[i])
-    
-    i = c.bisect_left((cur, float('inf')))
-    
-    
-    
-    if i < len(c) and c[i][0] <= cur <= c[i][1]:    
-        p1 += 1
-    elif i-1 >= 0 and c[i-1][0] <= cur <= c[i-1][1]:
-        p1 += 1
-    
+for d in data:
+    p1 += helper(d)
 
-print(p1)
+def helper2(arr):
+    
+    N = len(arr)
+    adj = defaultdict(int)
+    
+    for i in range(N):
+        for j in range(i+1, N):
+            if arr[i] in graph[arr[j]]:
+                adj[arr[i]] += 1
+            if arr[j] in graph[arr[i]]:
+                adj[arr[j]] += 1
+    
+    print(adj)
+    start = []
+    res = []
+    for i in arr:
+        if adj[i] == 0:
+            start.append(i)
+            res.append(i)
+            
 
+    while start:
+        cur = start.pop()
 
-#980 too high p1
+        for neigh in graph[cur]:
+            adj[neigh] -= 1
+            if adj[neigh] == 0:
+                res.append(int(neigh))
+                start.append(neigh)
+    
+    return res[N//2]
+
+print(graph)
+
 p2 = 0
-for intervals in c:
-    p2 += intervals[1] - intervals[0] + 1
+for inc in incorrect:
+    p2 += helper2(inc)
 
 print(p2)
+
+
+#4818 too low

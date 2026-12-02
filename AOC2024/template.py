@@ -1,3 +1,5 @@
+from collections import defaultdict
+import pulp
 def convert_list(arr, toInt = False):
     N = len(arr)
     for i in range(N):
@@ -22,9 +24,32 @@ dr = {
     2: [0, 1],  #>
     3: [1, 0],  #v
 }
-
-from collections import defaultdict
-c = defaultdict()
+# Linear algebra solver greed the minimal
+def LpgetMin(goal, conf):
+    N = len(goal)
+    V = len(conf)
+    
+    cur = pulp.LpProblem()
+    A = [pulp.LpVariable(str(i), lowBound=0, cat="Integer") for i in range(V)]
+    #rint(goal, conf)
+    cur += pulp.lpSum(A)
+    c = defaultdict(set)
+    
+    for i in range(len(conf)):    
+        for j in conf[i]: 
+            c[j].add(i)
+    
+    #print(c, A)
+    for i, v in c.items():
+        cur += pulp.lpSum([A[j] for j in v]) == goal[i]
+    cur.solve()
+    #print(cur)
+    cnt = 0
+    for i in A:
+        cnt += i.value()
+    return cnt
+    
+            
 
 with open('d.txt', 'r+') as f:
     inputs = f.read()

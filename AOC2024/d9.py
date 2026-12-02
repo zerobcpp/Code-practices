@@ -1,144 +1,120 @@
+def convert_list(arr, toInt = False):
+    N = len(arr)
+    for i in range(N):
+        if toInt:
+            arr[i] = [int(j) for j in inputs[i].split(',')]
+        else:
+            arr[i] = list(arr[i])
+    return arr
+
+def d8(x, y):
+    cords = []
+    for i in range(-1, 2):
+        for j in range(-1, 2):
+            if i or j:
+                cords.append((x+i, y+j))
+    return cords
+
+d4 = [0, -1, 0, 1, 0]
+dr = {
+    0: [0, -1], #<
+    1: [-1, 0], #^
+    2: [0, 1],  #>
+    3: [1, 0],  #v
+}
+
+from collections import defaultdict
+
+
 with open('d9.txt', 'r+') as f:
     inputs = f.read()
 
 
+inputs = inputs.split('\n')
+convert_list(inputs, True)
 
-inputs = list(inputs)
-
-
-def p1():
-    blocks = []
-    N = len(inputs)
-    print(N)
-
-    import heapq
-    id = 0
-    p = False
-
-    for i in range(N):
-        if not p:
-            for j in range(int(inputs[i])):
-                blocks.append(str(id))
-            
-            id += 1
-        else:
-            for j in range(int(inputs[i])):
-                blocks.extend('.')
-        p = not p
-        
-
-    r = len(blocks) - 1
-    l = 0
-    while l < r:
-
-        while l < r and blocks[l] != '.':
-            l += 1
-        while r > l and blocks[r] == '.':
-            r -= 1
-        blocks[l], blocks[r] = blocks[r], blocks[l]
-
-    i = 0
+def part1():
     p1 = 0
-    print(len(blocks))
-    while i < len(blocks):
-        if blocks[i] == '.':
-            break
-        p1 += int(blocks[i]) * i
-        i += 1
-
-    print(p1)
-
-
-
-#6242504872659
-#6242766528339
-#6242766523059
-
-def p2():
-    blocks = []
     N = len(inputs)
-    print(N)
 
-    import heapq
-    id = 0
-    p = False
-    
-    bmap = {}
-    cmap = {}
+    horizontal = defaultdict(set)
+    vertical = defaultdict(set)
+    nn = mm = 0
 
     for i in range(N):
-        if not p:
-            for j in range(int(inputs[i])):
-                blocks.append(str(id))
-            cmap[str(id)] = int(inputs[i])
-            id += 1
-        else:
-            for j in range(int(inputs[i])):
-                blocks.extend('.')
-            bmap[str(id-1)] = int(inputs[i])
-        p = not p
+        px, py = inputs[i]
+        for j in range(i+1, N):
+            qx, qy = inputs[j]
+            
+            length = abs(qx - px) + 1
+            width = abs(qy - py) + 1
+            area = length * width
+            #print(px, py, qx, qy, area)
+            p1 = max(p1, area)
+        
+        nn = max(nn, py)
+        mm = max(mm, px)
+        horizontal[py].add(px)
+        vertical[px].add(py)
     
-    
-    last = id
-    cur = 0
-    l = 0
-    #print(bmap, cmap)
-    #print(blocks)
-    N = len(blocks)
-    l = 0
-    while last > 0:
-        lcnt = cmap.get(str(last), 0)
-        if lcnt == 0:
-            last -= 1
-            continue
+    print(p1)
+    return p1
 
-        loop = False
-        fcnt = 0
-        for i in range(N):
-            if blocks[i] == str(last):
-                break
-            if blocks[i] == '.':
-                fcnt += 1
-            else:
-                l = i + 1
-                fcnt = 0
-            
-            
-            if fcnt >= lcnt:
-                cur += 1
-                loop = True
-                #print(fcnt, lcnt, end = ' ')
-                for j in range(N-1, -1, -1):
-                    if blocks[j] == str(last):
-                        blocks[j] = '.'
-                    if blocks[j] != '.' and int(blocks[j]) < last:
-                        break
-
-                for j in range(l, l+lcnt):
-                    blocks[j] = str(last)
-            
-            
-            if loop:
-                #print(blocks)
-                break
-                
-                
-        last -= 1 
+#try flooding it out
+def part2():
     
-    cur = 0
+    def gmm(x1, y1, x2, y2):
+        return [min(x1, x2), max(x1, x2), min(y1, y2), max(y1, y2)]
+    
+    N = len(inputs)
     p2 = 0
+    seen = set()
+    
+    # get an shape of data that is responsible for the outside edge
     for i in range(N):
-        if blocks[i] != '.':
-            p2 += int(blocks[i]) * cur
-        cur += 1
+        x1, y1 = inputs[i]
+        x2, y2 = inputs[(i+1)%N]
+        
+        mm = gmm(x1, y1, x2, y2)
+        if x1 == x2:
+            for j in range(mm[2], mm[3] + 1):
+                seen.add((x1, j))
+        else:
+            for j in range(mm[0], mm[1] + 1):
+                seen.add((j, y1))
+    #print(seen)
+    for i in range(N):
+        for j in range(i+1, N):
+            x1, y1 = inputs[i]
+            x2, y2 = inputs[j]
+            
+            l = abs(x2 - x1) + 1
+            w = abs(y2 - y1) + 1 
+            a = l * w
+            mm = gmm(x1, y1, x2, y2)
+            good = True
+            if a < p2:
+                continue
+            for sx, sy in seen:
+                if mm[0] < sx < mm[1] and mm[2] < sy < mm[3]:
+                    good = False
+                    break
+            
+            if good:
+                #print(x1, y1, x2, y2)
+                if a > p2:
+                    p2 = a
+                    print(p2)
     
     print(p2)
-    print(blocks)
+    return p2
+    
+
+part2()
+            
+            
 
 
 
 
 
-
-
-p2()
